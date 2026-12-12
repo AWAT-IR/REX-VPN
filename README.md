@@ -1,11 +1,7 @@
-<div align="center">
+REXVPN FULL SOURCE CODE PERSIAN AND ENGLISH APPLICATION WITH. MUKTI PROTOCOL REX VPN
+About this app
+a simple way to add an additional layer of security to your privacy
+watch videos and movies through a VPN proxy
+Use it in public networks to avoid personal data loss
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-
-  <h1>Built with AI Studio</h2>
-
-  <p>The fastest path from prompt to production with Gemini.</p>
-
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+Our application utilizes VPNService to act as a VPN, which is crucial to its core functionality. By leveraging VPNService, we ensure users have secure and private access to online resources, thereby boosting their online privacy and security.

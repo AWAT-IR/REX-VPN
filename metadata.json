@@ -1,0 +1,10 @@
+{
+  "name": "Remix Android VPN Architect Studio",
+  "description": "Interactive design suite, Jetpack Compose UI simulator, Kotlin code explorer, and full REST API server for a Clean Architecture Android VPN application supporting VMess, Shadowsocks, and WireGuard.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,629 @@
+import React, { useRef, useEffect, useState } from "react";
+import { Power, Fingerprint, Clock, ShieldCheck } from "lucide-react";
+import gsap from "gsap";
+
+interface NeumorphicPowerButtonProps {
+  status: "IDLE" | "CONNECTING" | "CONNECTED";
+  onToggle: () => void;
+  theme?: "light" | "dark";
+  selectedServerName?: string;
+  ping?: number;
+  isBiometricProtected?: boolean;
+}
+
+export const NeumorphicPowerButton: React.FC<NeumorphicPowerButtonProps> = ({
+  status,
+  onToggle,
+  theme = "light",
+  selectedServerName,
+  ping,
+  isBiometricProtected = false
+}) => {
+  const isConnected = status === "CONNECTED";
+  const isConnecting = status === "CONNECTING";
+  const isDark = theme === "dark";
+
+  // Session Duration Timer State
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const startTimeRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let timerId: any = null;
+    if (isConnected) {
+      if (!startTimeRef.current) {
+        startTimeRef.current = Date.now();
+      }
+      timerId = setInterval(() => {
+        if (startTimeRef.current) {
+          const secs = Math.floor((Date.now() - startTimeRef.current) / 1000);
+          setElapsedSeconds(secs);
+        }
+      }, 1000);
+    } else {
+      startTimeRef.current = null;
+      setElapsedSeconds(0);
+    }
+
+    return () => {
+      if (timerId) clearInterval(timerId);
+    };
+  }, [isConnected]);
+
+  // Format seconds to HH:MM:SS
+  const formatTime = (totalSeconds: number) => {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  };
+
+  const formattedTimer = formatTime(elapsedSeconds);
+
+  // DOM element references for GSAP animation
+  const containerRef = useRef<HTMLDivElement>(null);
+  const ambientGlowRef = useRef<HTMLDivElement>(null);
+  const outerBezelRef = useRef<HTMLDivElement>(null);
+  const innerBezelRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const iconRef = useRef<SVGSVGElement>(null);
+  const rippleRef = useRef<HTMLDivElement>(null);
+  const spinnerRingRef = useRef<HTMLDivElement>(null);
+  const statusDotRef = useRef<HTMLSpanElement>(null);
+  const statusPillRef = useRef<HTMLDivElement>(null);
+
+  // GSAP Animation Effect on Connection State & Theme Changes
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // Kill any running infinite tweens before applying new state
+      if (buttonRef.current) gsap.killTweensOf(buttonRef.current);
+      if (ambientGlowRef.current) gsap.killTweensOf(ambientGlowRef.current);
+      if (spinnerRingRef.current) gsap.killTweensOf(spinnerRingRef.current);
+      if (rippleRef.current) gsap.killTweensOf(rippleRef.current);
+
+      const animDuration = 0.75;
+      const animEase = "power2.out";
+
+      if (status === "IDLE") {
+        // --- 1. IDLE STATE ---
+        // Ambient glow: subtle, resting
+        if (ambientGlowRef.current) {
+          gsap.to(ambientGlowRef.current, {
+            scale: 0.92,
+            opacity: isDark ? 0.12 : 0.08,
+            backgroundColor: isDark ? "#7E22CE" : "#A855F7",
+            filter: "blur(60px)",
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Outer Bezel: Deep resting neumorphic shadow
+        if (outerBezelRef.current) {
+          gsap.to(outerBezelRef.current, {
+            background: isDark
+              ? "linear-gradient(145deg, #1C1535 0%, #0E091E 100%)"
+              : "linear-gradient(145deg, #E6E4F0 0%, #D8D4E6 100%)",
+            boxShadow: isDark
+              ? "16px 16px 36px #06030c, -16px -16px 36px #20173d, 0 0 0px rgba(0, 0, 0, 0)"
+              : "20px 20px 45px #CAC5DD, -20px -20px 45px #FFFFFF, 0 0 0px rgba(0, 0, 0, 0)",
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Inner Bezel: Soft inset depth
+        if (innerBezelRef.current) {
+          gsap.to(innerBezelRef.current, {
+            background: isDark
+              ? "linear-gradient(145deg, #140E26 0%, #1D1438 100%)"
+              : "linear-gradient(145deg, #DFDCEB 0%, #ECEBF5 100%)",
+            boxShadow: isDark
+              ? "inset 6px 6px 14px #080410, inset -6px -6px 14px #2D2054"
+              : "inset 6px 6px 12px #CCC7DE, inset -6px -6px 12px #FFFFFF",
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Button: Resting state with subtle elevation
+        if (buttonRef.current) {
+          gsap.to(buttonRef.current, {
+            scale: 1,
+            background: isDark
+              ? "linear-gradient(145deg, #1B1233 0%, #130B24 100%)"
+              : "linear-gradient(145deg, #FFFFFF 0%, #EDEDF6 100%)",
+            boxShadow: isDark
+              ? "8px 8px 20px #090414, -8px -8px 20px #271A47, 0 0 0px rgba(0,0,0,0)"
+              : "10px 10px 24px #C7C2DC, -10px -10px 24px #FFFFFF, 0 0 0px rgba(0,0,0,0)",
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Power Icon: Crimson Red (Disconnected)
+        if (iconRef.current) {
+          gsap.to(iconRef.current, {
+            color: "#EF4444",
+            filter: "drop-shadow(0px 0px 8px rgba(239, 68, 68, 0.35))",
+            scale: 1,
+            rotation: 0,
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Status dot & pill
+        if (statusDotRef.current) {
+          gsap.to(statusDotRef.current, {
+            backgroundColor: "#F43F5E",
+            boxShadow: "0 0 8px rgba(244, 63, 94, 0.5)",
+            scale: 1,
+            duration: 0.4
+          });
+        }
+        if (statusPillRef.current) {
+          gsap.to(statusPillRef.current, {
+            borderColor: isDark ? "rgba(124, 58, 237, 0.2)" : "rgba(124, 58, 237, 0.15)",
+            backgroundColor: isDark ? "rgba(28, 24, 46, 0.6)" : "rgba(255, 255, 255, 0.7)",
+            duration: 0.4
+          });
+        }
+      } else if (status === "CONNECTING") {
+        // --- 2. CONNECTING STATE ---
+        // Ambient glow: Warm amber/orange pulsating aura
+        if (ambientGlowRef.current) {
+          gsap.to(ambientGlowRef.current, {
+            scale: 1.1,
+            opacity: 0.45,
+            backgroundColor: "#F59E0B",
+            filter: "blur(75px)",
+            duration: 0.6,
+            ease: animEase
+          });
+          // Gentle breathing glow loop while connecting
+          gsap.to(ambientGlowRef.current, {
+            opacity: 0.65,
+            scale: 1.18,
+            duration: 0.85,
+            repeat: -1,
+            yoyo: true,
+            ease: "sine.inOut"
+          });
+        }
+
+        // Outer Bezel: Warm amber aura overlaying the neumorphic shadows
+        if (outerBezelRef.current) {
+          gsap.to(outerBezelRef.current, {
+            background: isDark
+              ? "linear-gradient(145deg, #241A2D 0%, #150F1E 100%)"
+              : "linear-gradient(145deg, #EFECE4 0%, #E2DDD0 100%)",
+            boxShadow: isDark
+              ? "16px 16px 36px #06030c, -16px -16px 36px #281D1E, 0 0 35px rgba(245, 158, 11, 0.35)"
+              : "20px 20px 45px #D5CFBF, -20px -20px 45px #FFFFFF, 0 0 32px rgba(245, 158, 11, 0.35)",
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Inner Bezel: Subtle warm amber inset tone
+        if (innerBezelRef.current) {
+          gsap.to(innerBezelRef.current, {
+            background: isDark
+              ? "linear-gradient(145deg, #1C1226 0%, #170E1A 100%)"
+              : "linear-gradient(145deg, #ECE5D5 0%, #F5F0E4 100%)",
+            boxShadow: isDark
+              ? "inset 6px 6px 14px #080410, inset -6px -6px 14px #332115"
+              : "inset 6px 6px 12px #D3C9B5, inset -6px -6px 12px #FFFFFF",
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Button: Amber warmth with rhythmic breathing
+        if (buttonRef.current) {
+          gsap.to(buttonRef.current, {
+            background: isDark
+              ? "linear-gradient(145deg, #2A1D1A 0%, #1A1115 100%)"
+              : "linear-gradient(145deg, #FFFDF8 0%, #FDF4E3 100%)",
+            boxShadow: isDark
+              ? "8px 8px 20px #090414, -8px -8px 20px #3A2518, 0 0 25px rgba(245, 158, 11, 0.45)"
+              : "10px 10px 24px #DDD2BE, -10px -10px 24px #FFFFFF, 0 0 22px rgba(245, 158, 11, 0.4)",
+            duration: animDuration,
+            ease: animEase
+          });
+
+          // Rhythmic scale pulse on button during connection handshake
+          gsap.to(buttonRef.current, {
+            scale: 1.025,
+            duration: 0.8,
+            repeat: -1,
+            yoyo: true,
+            ease: "sine.inOut"
+          });
+        }
+
+        // Power Icon: Glowing Golden Amber with breathing intensity
+        if (iconRef.current) {
+          gsap.to(iconRef.current, {
+            color: "#F59E0B",
+            filter: "drop-shadow(0px 0px 16px rgba(245, 158, 11, 0.8))",
+            scale: 1.05,
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Spinning indicator ring animation
+        if (spinnerRingRef.current) {
+          gsap.fromTo(
+            spinnerRingRef.current,
+            { rotation: 0, opacity: 0, scale: 0.8 },
+            { rotation: 360, opacity: 1, scale: 1, duration: 1.1, repeat: -1, ease: "linear" }
+          );
+        }
+
+        // Status dot & pill
+        if (statusDotRef.current) {
+          gsap.to(statusDotRef.current, {
+            backgroundColor: "#F59E0B",
+            boxShadow: "0 0 10px rgba(245, 158, 11, 0.8)",
+            duration: 0.3
+          });
+          gsap.to(statusDotRef.current, {
+            scale: 1.35,
+            opacity: 0.6,
+            duration: 0.6,
+            repeat: -1,
+            yoyo: true,
+            ease: "sine.inOut"
+          });
+        }
+        if (statusPillRef.current) {
+          gsap.to(statusPillRef.current, {
+            borderColor: "rgba(245, 158, 11, 0.4)",
+            backgroundColor: isDark ? "rgba(35, 25, 20, 0.7)" : "rgba(255, 251, 235, 0.8)",
+            duration: 0.4
+          });
+        }
+      } else if (status === "CONNECTED") {
+        // --- 3. CONNECTED STATE ---
+        // Ambient glow: Expansive, high-intensity neon purple / emerald cyan shield aura
+        if (ambientGlowRef.current) {
+          gsap.to(ambientGlowRef.current, {
+            scale: 1.3,
+            opacity: isDark ? 0.65 : 0.4,
+            backgroundColor: isDark ? "#9333EA" : "#7C3AED",
+            filter: "blur(85px)",
+            duration: 0.85,
+            ease: animEase
+          });
+        }
+
+        // Outer Bezel: Deep radiant purple neon halo with intense neumorphic shadow
+        if (outerBezelRef.current) {
+          gsap.to(outerBezelRef.current, {
+            background: isDark
+              ? "linear-gradient(145deg, #26164A 0%, #100824 100%)"
+              : "linear-gradient(145deg, #EDE8FA 0%, #D8CEF2 100%)",
+            boxShadow: isDark
+              ? "0 0 65px rgba(168, 85, 247, 0.55), 16px 16px 40px #06030c, -16px -16px 40px #241a45"
+              : "0 0 45px rgba(124, 58, 237, 0.4), 20px 20px 45px #C3B5E8, -20px -20px 45px #FFFFFF",
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Inner Bezel: Illuminated purple inset groove
+        if (innerBezelRef.current) {
+          gsap.to(innerBezelRef.current, {
+            background: isDark
+              ? "linear-gradient(145deg, #241445 0%, #150A28 100%)"
+              : "linear-gradient(145deg, #E2DCF5 0%, #F0ECFC 100%)",
+            boxShadow: isDark
+              ? "inset 6px 6px 14px #080410, inset -6px -6px 14px #3C226D, 0 0 15px rgba(168, 85, 247, 0.25)"
+              : "inset 6px 6px 12px #C5B8EA, inset -6px -6px 12px #FFFFFF, 0 0 12px rgba(124, 58, 237, 0.2)",
+            duration: animDuration,
+            ease: animEase
+          });
+        }
+
+        // Central Power Button: Radiant electric elevated button with elastic landing
+        if (buttonRef.current) {
+          // Elastic spring transition to emphasize successful tunnel activation
+          gsap.fromTo(
+            buttonRef.current,
+            { scale: 0.93 },
+            {
+              scale: 1,
+              duration: 0.85,
+              ease: "elastic.out(1.1, 0.45)",
+              background: isDark
+                ? "linear-gradient(145deg, #3E1C75 0%, #200E40 100%)"
+                : "linear-gradient(145deg, #FAF8FF 0%, #ECE9FA 100%)",
+              boxShadow: isDark
+                ? "0 0 38px rgba(192, 132, 252, 0.55), 8px 8px 20px #090414, -8px -8px 20px #2A1C4F"
+                : "0 0 32px rgba(124, 58, 237, 0.45), 10px 10px 24px #BFB0E6, -10px -10px 24px #FFFFFF"
+            }
+          );
+        }
+
+        // Power Icon: Brilliant glowing purple icon with drop shadow
+        if (iconRef.current) {
+          gsap.fromTo(
+            iconRef.current,
+            { scale: 0.85, rotation: -15 },
+            {
+              scale: 1,
+              rotation: 0,
+              color: isDark ? "#D8B4FE" : "#7C3AED",
+              filter: isDark
+                ? "drop-shadow(0px 0px 20px rgba(192, 132, 252, 0.95))"
+                : "drop-shadow(0px 0px 16px rgba(124, 58, 237, 0.7))",
+              duration: 0.65,
+              ease: "back.out(2)"
+            }
+          );
+        }
+
+        // Shockwave Ripple effect radiating outward on connect
+        if (rippleRef.current) {
+          gsap.fromTo(
+            rippleRef.current,
+            { scale: 0.75, opacity: 0.85, borderColor: isDark ? "#C084FC" : "#7C3AED" },
+            {
+              scale: 1.5,
+              opacity: 0,
+              duration: 1.3,
+              ease: "power2.out",
+              repeat: -1,
+              repeatDelay: 1.8
+            }
+          );
+        }
+
+        // Status dot & pill
+        if (statusDotRef.current) {
+          gsap.to(statusDotRef.current, {
+            backgroundColor: "#10B981",
+            boxShadow: "0 0 12px #10B981",
+            scale: 1,
+            opacity: 1,
+            duration: 0.4
+          });
+        }
+        if (statusPillRef.current) {
+          gsap.to(statusPillRef.current, {
+            borderColor: isDark ? "rgba(168, 85, 247, 0.4)" : "rgba(124, 58, 237, 0.3)",
+            backgroundColor: isDark ? "rgba(35, 20, 55, 0.75)" : "rgba(250, 248, 255, 0.9)",
+            duration: 0.4
+          });
+        }
+      }
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, [status, isDark]);
+
+  // Tactile Press Handling with GSAP
+  const handleMouseDown = () => {
+    if (isConnecting || !buttonRef.current) return;
+    gsap.to(buttonRef.current, {
+      scale: 0.93,
+      duration: 0.15,
+      ease: "power2.out"
+    });
+  };
+
+  const handleMouseUp = () => {
+    if (isConnecting || !buttonRef.current) return;
+    gsap.to(buttonRef.current, {
+      scale: 1,
+      duration: 0.35,
+      ease: "elastic.out(1, 0.4)"
+    });
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative flex flex-col items-center justify-center py-2 select-none w-full"
+    >
+      {/* Background World Map Vector Watermark */}
+      <div className="absolute inset-0 flex items-center justify-center opacity-20 pointer-events-none overflow-hidden">
+        <svg
+          viewBox="0 0 600 320"
+          className={`w-full max-w-md h-auto ${isDark ? "text-purple-600" : "text-purple-200"} fill-current`}
+        >
+          {/* Subtle world map simplified polygons */}
+          <path d="M 60 70 Q 100 50 140 80 T 200 70 T 250 110 T 210 160 T 130 180 T 70 140 Z" opacity="0.4" />
+          <path d="M 120 190 Q 160 200 170 240 T 140 300 T 100 270 T 110 210 Z" opacity="0.35" />
+          <path d="M 280 60 Q 340 40 410 60 T 470 120 T 430 180 T 360 170 T 300 120 Z" opacity="0.4" />
+          <path d="M 320 180 Q 370 190 380 250 T 330 300 T 290 240 Z" opacity="0.35" />
+          <path d="M 440 190 Q 520 190 530 260 T 470 290 T 430 240 Z" opacity="0.3" />
+
+          {/* Subtle pulse pins around map */}
+          <circle cx="150" cy="120" r="8" fill="none" stroke={isDark ? "#A855F7" : "#C4B5FD"} strokeWidth="2" strokeDasharray="2 2" opacity="0.6" />
+          <circle cx="150" cy="120" r="3" fill={isDark ? "#C084FC" : "#A78BFA"} opacity="0.8" />
+
+          <circle cx="370" cy="120" r="10" fill="none" stroke={isDark ? "#A855F7" : "#C4B5FD"} strokeWidth="2" strokeDasharray="3 3" opacity="0.5" />
+          <circle cx="370" cy="120" r="4" fill={isDark ? "#C084FC" : "#A78BFA"} opacity="0.8" />
+
+          <circle cx="490" cy="220" r="8" fill="none" stroke={isDark ? "#A855F7" : "#C4B5FD"} strokeWidth="2" strokeDasharray="2 2" opacity="0.6" />
+          <circle cx="490" cy="220" r="3" fill={isDark ? "#C084FC" : "#A78BFA"} opacity="0.8" />
+        </svg>
+      </div>
+
+      {/* Primary Connection Status Headline: "وصل است" / "قطع است" */}
+      <div className="flex flex-col items-center justify-center mb-4 sm:mb-5 z-10 text-center">
+        <div className="flex items-center gap-2.5">
+          <span className="relative flex h-3 w-3">
+            {isConnected ? (
+              <>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)]" />
+              </>
+            ) : isConnecting ? (
+              <>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500" />
+              </>
+            ) : (
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.7)]" />
+            )}
+          </span>
+
+          <h2
+            className={`text-2xl sm:text-3xl font-black tracking-tight transition-colors duration-300 ${
+              isConnected
+                ? "text-emerald-500 dark:text-emerald-400 drop-shadow-[0_0_12px_rgba(16,185,129,0.3)]"
+                : isConnecting
+                ? "text-amber-500 dark:text-amber-400 animate-pulse"
+                : "text-rose-500 dark:text-rose-400"
+            }`}
+          >
+            {isConnected
+              ? "وصل است"
+              : isConnecting
+              ? "در حال اتصال..."
+              : "قطع است"}
+          </h2>
+        </div>
+
+        <p className={`text-xs mt-1 font-medium tracking-wide ${isDark ? "text-slate-400" : "text-slate-500"}`}>
+          {isConnected
+            ? "تونل امن RexLink Shield فعال است"
+            : isConnecting
+            ? "در حال برقراری ارتباط با سریع‌ترین سرور..."
+            : "برای برقراری اتصال لمس کنید"}
+        </p>
+      </div>
+
+      {/* GSAP Animated Outer Ambient Glow */}
+      <div
+        ref={ambientGlowRef}
+        className="absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full pointer-events-none transition-none"
+      />
+
+      {/* Layer 1: Outermost Soft 3D Bezel / Ring with GSAP Transitioned Shadow & Color */}
+      <div
+        ref={outerBezelRef}
+        className="w-52 h-52 sm:w-60 sm:h-60 rounded-full flex items-center justify-center p-2.5 sm:p-3 relative"
+      >
+        {/* Subtle Pulsing Outer Halo Border Animation when Status is CONNECTING */}
+        {isConnecting && (
+          <div
+            className="absolute -inset-1 rounded-full border border-amber-400/40 pointer-events-none animate-outer-border-pulse z-0"
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Radiating Shockwave Ring (GSAP Controlled on Connected) */}
+        <div
+          ref={rippleRef}
+          className="absolute inset-0 rounded-full border-2 pointer-events-none opacity-0"
+        />
+
+        {/* Layer 2: Intermediate Ring with Soft Inset Depth */}
+        <div
+          ref={innerBezelRef}
+          className="w-full h-full rounded-full flex items-center justify-center p-2.5 sm:p-3"
+        >
+          {/* Layer 3: Central Circular Elevated Button with GSAP Tactile & Color Transitions */}
+          <button
+            id="mvpn-power-toggle"
+            ref={buttonRef}
+            onClick={onToggle}
+            disabled={isConnecting}
+            onMouseDown={handleMouseDown}
+            onMouseUp={handleMouseUp}
+            onTouchStart={handleMouseDown}
+            onTouchEnd={handleMouseUp}
+            className="w-full h-full rounded-full flex items-center justify-center cursor-pointer group focus:outline-none relative overflow-hidden"
+            aria-label={isConnected ? "Disconnect VPN" : "Connect VPN"}
+          >
+            {/* Subtle Pulsing Border Animation when Status is CONNECTING */}
+            {isConnecting && (
+              <div
+                className="absolute inset-0 rounded-full border-2 border-amber-400/80 pointer-events-none z-20 animate-subtle-border-pulse"
+                aria-hidden="true"
+              />
+            )}
+
+            {/* Spinning Indicator Ring on Connecting */}
+            {isConnecting && (
+              <div
+                ref={spinnerRingRef}
+                className="absolute w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 border-amber-400 border-t-transparent pointer-events-none z-10"
+              />
+            )}
+
+            {/* Power Icon Animated with GSAP */}
+            <div className="relative flex items-center justify-center z-20">
+              <Power
+                ref={iconRef}
+                className="w-12 h-12 sm:w-14 sm:h-14 stroke-[2.5]"
+              />
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Unified Dynamic Status Feedback & Session Timer HUD */}
+      <div
+        ref={statusPillRef}
+        className="mt-4 sm:mt-5 flex items-center gap-2.5 px-4 py-2 rounded-full border backdrop-blur-md shadow-md transition-all duration-300"
+      >
+        {isConnected ? (
+          <>
+            <div className="relative flex items-center justify-center">
+              <span ref={statusDotRef} className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              <span className="absolute w-3.5 h-3.5 rounded-full bg-emerald-400 animate-ping opacity-75" />
+            </div>
+
+            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+              متصل
+            </span>
+
+            <span className="text-slate-300 dark:text-slate-600 text-xs">•</span>
+
+            {/* Live Session Duration Timer */}
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+              <Clock className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 animate-pulse" />
+              <span className="font-mono text-xs sm:text-sm font-black tracking-wider text-emerald-600 dark:text-emerald-300 dir-ltr">
+                {formattedTimer}
+              </span>
+            </div>
+
+            <span className="text-slate-300 dark:text-slate-600 text-xs">•</span>
+
+            <div className="flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+              <span>ایمن</span>
+            </div>
+          </>
+        ) : isConnecting ? (
+          <>
+            <span ref={statusDotRef} className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
+            <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
+              در حال ایجاد تونل امن...
+            </span>
+          </>
+        ) : (
+          <>
+            <span ref={statusDotRef} className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+            <span className={`text-xs font-bold ${isDark ? "text-slate-300" : "text-slate-700"}`}>
+              برای برقراری اتصال لمس کنید
+            </span>
+            {isBiometricProtected && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 mr-1">
+                <Fingerprint className="w-3 h-3 text-cyan-500" />
+                <span>بیومتریک</span>
+              </span>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

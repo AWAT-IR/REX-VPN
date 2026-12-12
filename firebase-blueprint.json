@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with VPN subscription details and traffic tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "username": { "type": "string" },
+        "phone": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "planName": { "type": "string" },
+        "totalTrafficGb": { "type": "number" },
+        "usedTrafficMb": { "type": "number" },
+        "expireDate": { "type": "string" },
+        "daysRemaining": { "type": "number" },
+        "subscriptionUrl": { "type": "string" },
+        "serverAccessTier": { "type": "string", "enum": ["FREE", "PRO", "VIP"] },
+        "role": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "email"]
+    },
+    "PurchaseOrder": {
+      "title": "PurchaseOrder",
+      "description": "User purchase order for VPN subscriptions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "planName": { "type": "string" },
+        "amount": { "type": "number" },
+        "purchaseDate": { "type": "string" },
+        "expirationDate": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "status": { "type": "string", "enum": ["Completed", "Pending", "Failed"] },
+        "invoiceNumber": { "type": "string" }
+      },
+      "required": ["id", "userId", "planName", "amount", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Stores user profiles and subscription status"
+    },
+    "/orders/{orderId}": {
+      "schema": "PurchaseOrder",
+      "description": "Stores payment and subscription orders"
+    }
+  }
+}

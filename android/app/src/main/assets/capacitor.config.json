@@ -1,0 +1,19 @@
+{
+	"appId": "ir.rexlink.app",
+	"appName": "REX VPN",
+	"webDir": "dist",
+	"bundledWebRuntime": false,
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": true
+	},
+	"ios": {
+		"contentInset": "always",
+		"allowsLinkPreview": false,
+		"scrollEnabled": true,
+		"limitsNavigationsToAppBoundDomains": false,
+		"scheme": "RexLink"
+	}
+}
