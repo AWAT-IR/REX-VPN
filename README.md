@@ -17,6 +17,8 @@ A modern, scalable VPN ecosystem designed to bring multiple VPN technologies tog
 
 ## 🌐 About REXVPN
 
+> **Deployment status:** This repository still contains simulated authentication, billing, and VPN connection flows. Admin API routes are disabled when `NODE_ENV=production` until server-side admin authentication is implemented. Do not use the mock endpoints or sample VPN configurations as production services.
+
 **REXVPN** is an ambitious multi-protocol VPN platform designed to simplify secure connectivity through a unified application and centralized account management system.
 
 Instead of requiring users to install and manage multiple VPN clients, REXVPN aims to bring different VPN technologies into one integrated application.
